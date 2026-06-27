@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>會員註冊</title>
+</head>
+<body>
+    <h2>會員註冊</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">註冊</button>
+    </form>
+    <p>已經有帳號了？ <a href="{% url 'bmi_mgt:login' %}">點此登入</a></p>
+</body>
+</html>

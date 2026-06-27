@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}計算 BMI - BMI 計算與管理網站{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h5 mb-3">計算 BMI</h2>
+        <form id="bmiForm" class="row g-3" onsubmit="return false;">
+          <div class="col-12">
+            <label for="height" class="form-label">身高（公分）</label>
+            <input type="number" step="0.01" min="50" max="300" class="form-control" id="height" required>
+          </div>
+          <div class="col-12">
+            <label for="weight" class="form-label">體重（公斤）</label>
+            <input type="number" step="0.01" min="2" max="500" class="form-control" id="weight" required>
+          </div>
+          <div class="col-12 d-grid">
+            <button id="calcBtn" class="btn btn-primary">計算</button>
+          </div>
+        </form>
+        <hr>
+        <div id="result" class="alert d-none" role="alert"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function getCookie(name) {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
+  }
+  const csrftoken = getCookie('csrftoken');
+
+  const btn = document.getElementById('calcBtn');
+  const resultBox = document.getElementById('result');
+
+  btn.addEventListener('click', async () => {
+    const height = parseFloat(document.getElementById('height').value);
+    const weight = parseFloat(document.getElementById('weight').value);
+    resultBox.classList.add('d-none');
+    try {
+      const res = await fetch('{% url "bmi_mgt:api_calc_bmi" %}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrftoken,
+        },
+        body: JSON.stringify({ height_cm: height, weight_kg: weight })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const msg = data.errors ? JSON.stringify(data.errors) : '計算失敗，請檢查輸入資料。';
+        throw new Error(msg);
+      }
+      const bmi = data.bmi?.toFixed ? data.bmi.toFixed(2) : data.bmi;
+      resultBox.className = 'alert alert-success';
+      resultBox.innerHTML = `BMI：${bmi}<br>已儲存於資料庫，時間：${new Date(data.measured_at).toLocaleString()}`;
+      resultBox.classList.remove('d-none');
+    } catch (err) {
+      resultBox.className = 'alert alert-danger';
+      resultBox.textContent = err.message;
+      resultBox.classList.remove('d-none');
+    }
+  });
+</script>
+{% endblock %}

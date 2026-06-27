@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: hw3_mysql_db
+    restart: always
+    environment:
+      MYSQL_DATABASE: life_helper_db
+      MYSQL_USER: helper_user
+      MYSQL_PASSWORD: user_password_123
+      MYSQL_ROOT_PASSWORD: root_password_123
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - hw3_network
+
+  web:
+    build: .
+    container_name: hw3_django_app
+    restart: always
+    ports:
+      - "8000:8000"
+    command: >
+      bash -c "python manage.py makemigrations &&
+               python manage.py migrate &&
+               python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    environment:
+      - DB_HOST=db
+      - DB_NAME=life_helper_db
+      - DB_USER=helper_user
+      - DB_PASSWORD=user_password_123
+    depends_on:
+      - db
+    networks:
+      - hw3_network
+
+networks:
+  hw3_network:
+    driver: bridge
+
+volumes:
+  mysql_data:
